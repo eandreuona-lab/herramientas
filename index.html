@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Estimador ACS Solar Térmica (España)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    /* -------------------------
+       Estilos base y tipografía
+       ------------------------- */
+    :root {
+      --color-bg: #0f172a;
+      --color-surface: #020617;
+      --color-surface-alt: #0b1120;
+      --color-primary: #4f46e5;
+      --color-primary-soft: rgba(79, 70, 229, 0.12);
+      --color-accent: #22c55e;
+      --color-text: #e5e7eb;
+      --color-text-soft: #9ca3af;
+      --color-border: #1f2937;
+      --color-danger: #f97316;
+      --radius-lg: 16px;
+      --radius-md: 10px;
+      --shadow-soft: 0 18px 45px rgba(15, 23, 42, 0.6);
+      --transition-fast: 0.2s ease;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at top, #1d2538 0, #020617 45%, #000 100%);
+      color: var(--color-text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* -------------------------
+       Layout general
+       ------------------------- */
+    .app-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .app {
+      max-width: 1200px;
+      width: 100%;
+      background: linear-gradient(135deg, rgba(15,23,42,0.9), rgba(15,23,42,0.98));
+      border-radius: 28px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      box-shadow: var(--shadow-soft);
+      padding: 24px 24px 28px;
+      backdrop-filter: blur(18px);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    @media (min-width: 960px) {
+      .app {
+        padding: 28px 32px 32px;
+      }
+    }
+
+    header.app-header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-bottom: 1px solid rgba(55, 65, 81, 0.7);
+      padding-bottom: 14px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .logo-box {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      border-radius: 16px;
+      background: radial-gradient(circle at top, rgba(15,118,178,0.5), transparent 60%);
+    }
+
+    .logo-box img {
+      display: block;
+      border-radius: 12px;
+      width: 70px;
+      height: auto;
+    }
+
+    .title-main {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .app-badge {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 10px 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(94, 234, 212, 0.45);
+      color: #a5f3fc;
+      background: radial-gradient(circle at top left, rgba(45,212,191,0.22), transparent 55%);
+      align-self: flex-start;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin: 0;
+      font-weight: 600;
+      color: #f9fafb;
+    }
+
+    @media (min-width: 960px) {
+      h1 {
+        font-size: 1.75rem;
+      }
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--color-text-soft);
+      max-width: 720px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    /* -------------------------
+       Panel de entrada (formulario)
+       ------------------------- */
+    .panel {
+      background: radial-gradient(circle at top left, rgba(79,70,229,0.16), transparent 55%),
+                  radial-gradient(circle at bottom right, rgba(6,182,212,0.08), transparent 55%),
+                  var(--color-surface);
+      border-radius: var(--radius-lg);
+      border: 1px solid rgba(30, 64, 175, 0.6);
+      padding: 16px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    @media (min-width: 960px) {
+      .panel {
+        padding: 18px 18px 20px;
+      }
+    }
+
+    .panel h2 {
+      font-size: 1rem;
+      margin: 0;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #e5e7eb;
+    }
+
+    .panel h2 span.badge-mini {
+      font-size: 0.7rem;
+      padding: 1px 8px 2px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.7);
+      color: #9ca3af;
+      font-weight: 500;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
+    }
+
+    @media (max-width: 720px) {
+      .form-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    label {
+      font-size: 0.8rem;
+      color: var(--color-text-soft);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    label span.required {
+      color: #fb7185;
+      font-size: 0.8rem;
+    }
+
+    .helper {
+      font-size: 0.7rem;
+      color: #6b7280;
+    }
+
+    select,
+    input[type="number"],
+    input[type="text"] {
+      background: rgba(15,23,42,0.95);
+      border-radius: 999px;
+      border: 1px solid rgba(55,65,81,0.9);
+      padding: 8px 11px;
+      color: var(--color-text);
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast),
+                  background-color var(--transition-fast), transform 0.08s ease;
+      width: 100%;
+      appearance: none;
+    }
+
+    select {
+      padding-right: 32px;
+      background-image: linear-gradient(45deg, transparent 50%, #9ca3af 50%),
+                        linear-gradient(135deg, #9ca3af 50%, transparent 50%);
+      background-position: calc(100% - 16px) 52%, calc(100% - 12px) 52%;
+      background-size: 6px 6px, 6px 6px;
+      background-repeat: no-repeat;
+    }
+
+    input[readonly] {
+      background: rgba(15,23,42,0.8);
+      border-style: dashed;
+      color: #9ca3af;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 1px rgba(79,70,229,0.55);
+    }
+
+    input:focus-visible,
+    select:focus-visible {
+      outline: none;
+    }
+
+    input:hover:not(:disabled),
+    select:hover:not(:disabled) {
+      border-color: rgba(148,163,184,0.9);
+      transform: translateY(-0.5px);
+    }
+
+    input:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    .input-suffix {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .input-suffix span.suffix {
+      font-size: 0.8rem;
+      color: #6b7280;
+      padding-right: 2px;
+    }
+
+    /* Botones principales */
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    button {
+      border-radius: 999px;
+      border: 1px solid transparent;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      color: var(--color-text);
+      transition: background-color var(--transition-fast), border-color var(--transition-fast),
+                  transform 0.08s ease, box-shadow 0.12s ease;
+    }
+
+    button span.icon {
+      font-size: 0.9rem;
+      opacity: 0.9;
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      border-color: rgba(191, 219, 254, 0.6);
+      color: #eef2ff;
+      box-shadow: 0 14px 28px rgba(59,130,246,0.35);
+    }
+
+    button.primary:hover {
+      background: linear-gradient(135deg, #4338ca, #4f46e5);
+      transform: translateY(-1px);
+      box-shadow: 0 18px 36px rgba(59,130,246,0.45);
+    }
+
+    button.ghost {
+      border-color: rgba(148,163,184,0.6);
+      background: rgba(15,23,42,0.85);
+      color: var(--color-text-soft);
+    }
+
+    button.ghost:hover {
+      background: rgba(31,41,55,0.9);
+      border-color: rgba(209,213,219,0.85);
+      color: #e5e7eb;
+      transform: translateY(-1px);
+    }
+
+    button.subtle {
+      border-color: transparent;
+      background: rgba(15,23,42,0.4);
+      color: #9ca3af;
+    }
+
+    button.subtle:hover {
+      background: rgba(31,41,55,0.9);
+      color: #e5e7eb;
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+
+    /* Mensajes de error */
+    .errores {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: #fecaca;
+      background: radial-gradient(circle at top left, rgba(248,113,113,0.2), transparent 60%),
+                  rgba(30,64,175,0.18);
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(248,113,113,0.4);
+      padding: 7px 9px;
+      display: none;
+    }
+
+    .errores ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .errores li {
+      margin-bottom: 2px;
+    }
+
+    /* -------------------------
+       Panel de resultados
+       ------------------------- */
+    .results-panel {
+      background: radial-gradient(circle at top right, rgba(56,189,248,0.18), transparent 55%),
+                  radial-gradient(circle at bottom left, rgba(129,140,248,0.2), transparent 60%),
+                  var(--color-surface-alt);
+      border-radius: var(--radius-lg);
+      border: 1px solid rgba(30,64,175,0.6);
+      padding: 16px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    @media (min-width: 960px) {
+      .results-panel {
+        padding: 18px 18px 20px;
+      }
+    }
+
+    .results-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .results-header-left h2 {
+      font-size: 0.98rem;
+      margin: 0;
+      font-weight: 600;
+      color: #e5e7eb;
+    }
+
+    .results-header-left p {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: var(--color-text-soft);
+    }
+
+    .print-hint {
+      font-size: 0.72rem;
+      color: #9ca3af;
+    }
+
+    /* Tarjeta principal de producción */
+    .highlight-card {
+      background: radial-gradient(circle at top left, rgba(34,197,94,0.2), transparent 55%),
+                  rgba(15,23,42,0.95);
+      border-radius: 18px;
+      padding: 12px 14px 14px;
+      border: 1px solid rgba(22,163,74,0.7);
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+      gap: 12px;
+      align-items: center;
+    }
+
+    @media (max-width: 720px) {
+      .highlight-card {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .highlight-main-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: #a7f3d0;
+      margin-bottom: 4px;
+    }
+
+    .highlight-main-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: #bbf7d0;
+      text-shadow: 0 0 20px rgba(16,185,129,0.55);
+      line-height: 1.18;
+    }
+
+    .highlight-unit {
+      font-size: 0.8rem;
+      color: #86efac;
+    }
+
+    .highlight-sub {
+      font-size: 0.8rem;
+      color: #d1fae5;
+      margin-top: 6px;
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    .pill {
+      font-size: 0.72rem;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.55);
+      background: rgba(15,23,42,0.8);
+      color: #e5e7eb;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .pill span.value {
+      font-weight: 600;
+    }
+
+    .pill.accent {
+      border-color: rgba(52,211,153,0.75);
+      background: radial-gradient(circle at top, rgba(34,197,94,0.2), transparent 55%);
+      color: #bbf7d0;
+    }
+
+    .pill.danger-soft {
+      border-color: rgba(249,115,22,0.75);
+      background: radial-gradient(circle at top, rgba(248,113,113,0.22), transparent 60%);
+      color: #fed7aa;
+    }
+
+    /* Lista de resultados detallados */
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 16px;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 720px) {
+      .results-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .result-item {
+      padding: 7px 9px;
+      border-radius: 10px;
+      background: rgba(15,23,42,0.9);
+      border: 1px solid rgba(31,41,55,0.9);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.78rem;
+    }
+
+    .result-label {
+      color: #9ca3af;
+    }
+
+    .result-value {
+      color: #e5e7eb;
+      font-weight: 500;
+    }
+
+    .result-unit {
+      color: #6b7280;
+      font-size: 0.72rem;
+    }
+
+    /* Gráfico canvas */
+    .chart-container {
+      margin-top: 10px;
+      padding: 10px 11px;
+      border-radius: 14px;
+      background: rgba(15,23,42,0.95);
+      border: 1px solid rgba(31,41,55,0.9);
+    }
+
+    .chart-title {
+      font-size: 0.82rem;
+      color: #9ca3af;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.7rem;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-color {
+      width: 10px;
+      height: 10px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    canvas {
+      width: 100%;
+      max-width: 100%;
+      border-radius: 10px;
+      background: radial-gradient(circle at top, rgba(15,23,42,0.85), rgba(15,23,42,0.98));
+    }
+
+    /* Secciones desplegables */
+    details {
+      border-radius: 12px;
+      border: 1px solid rgba(55,65,81,0.9);
+      background: radial-gradient(circle at top, rgba(30,64,175,0.25), transparent 60%),
+                  rgba(15,23,42,0.92);
+      padding: 7px 9px 8px;
+      font-size: 0.8rem;
+    }
+
+    details + details {
+      margin-top: 8px;
+    }
+
+    summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: #e5e7eb;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .summary-chevron {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.7);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      color: #9ca3af;
+      background: rgba(15,23,42,0.95);
+    }
+
+    details[open] .summary-chevron {
+      transform: rotate(90deg);
+      border-color: rgba(129,140,248,0.9);
+      color: #a5b4fc;
+    }
+
+    .details-body {
+      margin-top: 7px;
+      padding-top: 6px;
+      border-top: 1px dashed rgba(55,65,81,0.8);
+    }
+
+    .details-body p {
+      margin: 0 0 4px;
+      color: #9ca3af;
+      font-size: 0.78rem;
+    }
+
+    .details-body ul {
+      margin: 4px 0 0;
+      padding-left: 16px;
+      color: #9ca3af;
+      font-size: 0.78rem;
+    }
+
+    .details-body code {
+      background: rgba(15,23,42,0.9);
+      border-radius: 6px;
+      padding: 1px 4px;
+      font-size: 0.78rem;
+      border: 1px solid rgba(31,41,55,0.9);
+    }
+
+    footer.app-footer {
+      margin-top: 2px;
+      font-size: 0.72rem;
+      color: #6b7280;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    footer.app-footer a {
+      color: #9ca3af;
+      text-decoration: none;
+    }
+
+    footer.app-footer a:hover {
+      color: #e5e7eb;
+      text-decoration: underline;
+    }
+
+    .footer-main {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .footer-meta {
+      font-size: 0.72rem;
+      color: #9ca3af;
+      margin-top: 4px;
+    }
+
+    /* -------------------------
+       Estilos para impresión
+       ------------------------- */
+    @media print {
+      body {
+        background: #ffffff !important;
+      }
+
+      .app-wrapper {
+        padding: 0;
+      }
+
+      .app {
+        box-shadow: none !important;
+        border-radius: 0;
+        border: none;
+        padding: 10px 10px 14px;
+      }
+
+      .panel,
+      .results-panel,
+      .highlight-card,
+      .chart-container,
+      details {
+        background: #ffffff !important;
+        border-color: #d1d5db !important;
+        box-shadow: none !important;
+      }
+
+      .app-badge,
+      button,
+      .no-print {
+        display: none !important;
+      }
+
+      select,
+      input,
+      canvas {
+        border-color: #9ca3af !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+      }
+
+      .highlight-main-value {
+        text-shadow: none !important;
+        color: #16a34a !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrapper">
+    <div class="app">
+      <header class="app-header">
+        <div class="title-row">
+          <div class="logo-box">
+  <img src="logo_ona.jpg"
+       alt="Ona Hotels - Logo" />
+</div>
+          <div class="title-main">
+            <div class="app-badge">ACS · Solar térmica · España</div>
+            <h1>Estimador anual de producción de ACS solar</h1>
+          </div>
+        </div>
+        <p class="subtitle">
+          Ona Hotels - Herramienta de cálculo para obtener una estimación anual en kWh de la producción de ACS y la cobertura solar.
+        </p>
+      </header>
+
+      <div class="layout">
+        <!-- ===================== FORMULARIO ===================== -->
+        <section class="panel" aria-label="Datos de entrada">
+          <h2>
+            Datos de entrada
+            <span class="badge-mini">Cálculo estático · 1 año</span>
+          </h2>
+
+          <!-- UBICACIÓN -->
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="ciudad">
+                Ubicación
+                <span class="required">*</span>
+              </label>
+              <select id="ciudad" required>
+                <option value="" disabled selected>Selecciona ciudad</option>
+                <option value="A Coruña">A Coruña</option>
+                <option value="Bilbao">Bilbao</option>
+                <option value="Oviedo">Oviedo</option>
+                <option value="Santander">Santander</option>
+                <option value="Vigo">Vigo</option>
+                <option value="Barcelona">Barcelona</option>
+                <option value="Girona">Girona</option>
+                <option value="Zaragoza">Zaragoza</option>
+                <option value="Madrid">Madrid</option>
+                <option value="Valencia">Valencia</option>
+                <option value="Alicante">Alicante</option>
+                <option value="Murcia">Murcia</option>
+                <option value="Sevilla">Sevilla</option>
+                <option value="Córdoba">Córdoba</option>
+                <option value="Málaga">Málaga</option>
+                <option value="Granada">Granada</option>
+                <option value="Almería">Almería</option>
+                <option value="Palma de Mallorca">Palma de Mallorca</option>
+                <option value="Las Palmas">Las Palmas</option>
+                <option value="Santa Cruz de Tenerife">Santa Cruz de Tenerife</option>
+              </select>
+              <div class="helper">
+                Se cargará automáticamente la irradiación anual de la ciudad seleccionada.
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="irradiacionAnual">
+                Irradiación anual (global)
+              </label>
+              <div class="input-suffix">
+                <input
+                  id="irradiacionAnual"
+                  type="number"
+                  step="1"
+                  min="0"
+                  readonly
+                />
+                <span class="suffix">kWh/m²·año</span>
+              </div>
+              <div class="helper">
+                No editable salvo en <strong>Parámetros avanzados</strong>.
+              </div>
+            </div>
+          </div>
+
+          <!-- INSTALACIÓN / ACS / SISTEMA / DEMANDA HOTEL -->
+          <div class="form-grid">
+            <!-- Nº captadores -->
+            <div class="form-group">
+              <label for="numCaptadores">
+                Número de captadores
+                <span class="required">*</span>
+              </label>
+              <input
+                id="numCaptadores"
+                type="number"
+                min="1"
+                step="1"
+                placeholder="p. ej. 4"
+                required
+              />
+              <div class="helper">
+                Se asume <strong>2,5 m²</strong> por captador plano selectivo.
+                Superficie total = nº captadores × 2,5 m².
+              </div>
+            </div>
+
+            <!-- Temperatura ACS -->
+            <div class="form-group">
+              <label for="temperaturaACS">
+                Temperatura objetivo ACS
+                <span class="required">*</span>
+              </label>
+              <div class="input-suffix">
+                <input
+                  id="temperaturaACS"
+                  type="number"
+                  min="30"
+                  max="80"
+                  step="1"
+                  placeholder="p. ej. 60"
+                  required
+                />
+                <span class="suffix">°C</span>
+              </div>
+            </div>
+
+            <!-- Temperatura red -->
+            <div class="form-group">
+              <label for="temperaturaRed">
+                Temperatura media agua fría de red
+                <span class="required">*</span>
+              </label>
+              <div class="input-suffix">
+                <input
+                  id="temperaturaRed"
+                  type="number"
+                  min="0"
+                  max="30"
+                  step="1"
+                  placeholder="p. ej. 15"
+                  required
+                />
+                <span class="suffix">°C</span>
+              </div>
+            </div>
+
+            <!-- Factor global -->
+            <div class="form-group">
+              <label for="factorGlobal">
+                Factor global del sistema
+                <span class="required">*</span>
+              </label>
+              <div class="input-suffix">
+                <input
+                  id="factorGlobal"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value="85"
+                  required
+                />
+                <span class="suffix">%</span>
+              </div>
+              <div class="helper">
+                Incluye pérdidas hidráulicas, acumulación, regulación, etc.
+              </div>
+            </div>
+
+            <!-- Habitaciones -->
+            <div class="form-group">
+              <label for="habitaciones">
+                Número de habitaciones
+                <span class="required">*</span>
+              </label>
+              <input
+                id="habitaciones"
+                type="number"
+                min="1"
+                step="1"
+                placeholder="p. ej. 80"
+                required
+              />
+              <div class="helper">
+                Habitaciones conectadas al sistema de ACS solar.
+              </div>
+            </div>
+
+            <!-- Personas por habitación -->
+            <div class="form-group">
+              <label for="personasPorHabitacion">
+                Personas por habitación
+                <span class="required">*</span>
+              </label>
+              <input
+                id="personasPorHabitacion"
+                type="number"
+                min="1"
+                step="1"
+                placeholder="p. ej. 2"
+                required
+              />
+              <div class="helper">
+                Ocupación media considerada (no es la ocupación máxima).
+              </div>
+            </div>
+
+            <!-- Litros persona día -->
+            <div class="form-group">
+              <label for="litrosPorPersona">
+                Litros de ACS por persona y día
+                <span class="required">*</span>
+              </label>
+              <div class="input-suffix">
+                <input
+                  id="litrosPorPersona"
+                  type="number"
+                  min="10"
+                  step="1"
+                  placeholder="p. ej. 50"
+                  required
+                />
+                <span class="suffix">L/persona·día</span>
+              </div>
+              <div class="helper">
+                Valor típico orientativo entre 40–60 L/persona·día según categoría y uso del hotel.
+              </div>
+            </div>
+
+            <!-- GEOMETRÍA -->
+            <div class="form-group">
+              <label>
+                Geometría de captadores
+                <span class="helper">(opcional)</span>
+              </label>
+              <div class="form-grid" style="grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px 10px;">
+                <div class="form-group">
+                  <label for="orientacion">Orientación</label>
+                  <select id="orientacion">
+                    <option value="Sur" selected>Sur</option>
+                    <option value="Sureste">Sureste</option>
+                    <option value="Suroeste">Suroeste</option>
+                    <option value="Este">Este</option>
+                    <option value="Oeste">Oeste</option>
+                    <option value="Noreste">Noreste</option>
+                    <option value="Noroeste">Noroeste</option>
+                    <option value="Norte">Norte</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="inclinacion">Inclinación</label>
+                  <div class="input-suffix">
+                    <input
+                      id="inclinacion"
+                      type="number"
+                      min="0"
+                      max="90"
+                      step="1"
+                      value="35"
+                    />
+                    <span class="suffix">°</span>
+                  </div>
+                </div>
+              </div>
+              <div class="helper">
+                Si no se modifica, se asume Sur, 35° (configuración típica residencial).
+              </div>
+            </div>
+          </div>
+
+          <!-- BOTONES -->
+          <div class="button-row no-print">
+            <button id="btnCalcular" class="primary" type="button">
+              <span class="icon">▶</span>
+              Calcular
+            </button>
+            <button id="btnEjemplo" class="ghost" type="button">
+              <span class="icon">★</span>
+              Ejemplo
+            </button>
+            <button id="btnLimpiar" class="subtle" type="button">
+              <span class="icon">⟲</span>
+              Limpiar
+            </button>
+          </div>
+
+          <!-- ERRORES -->
+          <div id="errores" class="errores" role="alert"></div>
+
+          <!-- PARÁMETROS AVANZADOS -->
+          <details id="detalles-avanzados">
+            <summary>
+              <span class="summary-chevron">›</span>
+              Parámetros avanzados
+            </summary>
+            <div class="details-body">
+              <p>
+                Valores típicos de captadores planos selectivos modernos. Modifícalos solo si conoces las
+                características del campo solar:
+              </p>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="eta0">
+                    Rendimiento óptico η₀
+                  </label>
+                  <input
+                    id="eta0"
+                    type="number"
+                    min="0"
+                    max="1"
+                    step="0.01"
+                    value="0.78"
+                  />
+                </div>
+                <div class="form-group">
+                  <label for="a1">
+                    Coeficiente lineal a₁
+                  </label>
+                  <div class="input-suffix">
+                    <input
+                      id="a1"
+                      type="number"
+                      min="0"
+                      step="0.1"
+                      value="3.5"
+                    />
+                    <span class="suffix">W/m²·K</span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="a2">
+                    Coeficiente cuadrático a₂
+                  </label>
+                  <div class="input-suffix">
+                    <input
+                      id="a2"
+                      type="number"
+                      min="0"
+                      step="0.001"
+                      value="0.015"
+                    />
+                    <span class="suffix">W/m²·K²</span>
+                  </div>
+                </div>
+              </div>
+              <p class="helper">
+                Al abrir esta sección, la irradiación anual pasa a ser editable para ajustes avanzados.
+              </p>
+            </div>
+          </details>
+
+          <!-- FÓRMULAS UTILIZADAS -->
+          <details>
+            <summary>
+              <span class="summary-chevron">›</span>
+              Fórmulas utilizadas
+            </summary>
+            <div class="details-body">
+              <p><strong>Irradiación corregida:</strong></p>
+              <ul>
+                <li>
+                  <code>IrradiacionCorregida = IrradiacionCiudad × FactorOrientacion × FactorInclinacion</code>
+                </li>
+              </ul>
+
+              <p><strong>Energía solar incidente:</strong></p>
+              <ul>
+                <li>
+                  <code>Qsolar = Superficie × IrradiacionCorregida</code> (kWh/año)
+                </li>
+              </ul>
+
+              <p><strong>Diferencia térmica media en captador:</strong></p>
+              <ul>
+                <li>
+                  <code>ΔTcaptador = TemperaturaACS − 20 °C</code> (se asume 20 °C de temperatura ambiente media anual)
+                </li>
+              </ul>
+
+              <p><strong>Rendimiento medio del captador:</strong></p>
+              <ul>
+                <li>
+                  <code>η = η₀ − (a₁ × ΔTcaptador / 800) − (a₂ × ΔTcaptador² / 800)</code>, acotado entre 0 y 1
+                </li>
+              </ul>
+
+              <p><strong>Energía útil captada:</strong></p>
+              <ul>
+                <li>
+                  <code>Qutil = Qsolar × η</code>
+                </li>
+              </ul>
+
+              <p><strong>Producción final de ACS:</strong></p>
+              <ul>
+                <li>
+                  <code>QACS = Qutil × (FactorGlobal / 100)</code>
+                </li>
+              </ul>
+
+              <p><strong>Demanda anual de ACS (hotel):</strong></p>
+              <ul>
+                <li>
+                  <code>VolumenDiario = Habitaciones × PersonasPorHabitación × LitrosPersonaDía</code>
+                </li>
+                <li>
+                  <code>ΔTdemanda = TemperaturaACS − TemperaturaRed</code>
+                </li>
+                <li>
+                  <code>DemandaDiariaACS = VolumenDiario × 0,00116 × ΔTdemanda</code> (kWh/día)
+                </li>
+                <li>
+                  <code>DemandaACS = DemandaDiariaACS × 365</code> (kWh/año)
+                </li>
+              </ul>
+
+              <p><strong>Cobertura solar:</strong></p>
+              <ul>
+                <li>
+                  <code>CoberturaSolar = (QACS / DemandaACS) × 100</code> (visualizada entre 0&nbsp;% y 100&nbsp;%)
+                </li>
+              </ul>
+            </div>
+          </details>
+        </section>
+
+        <!-- ===================== RESULTADOS ===================== -->
+        <section class="results-panel" aria-label="Resultados del cálculo">
+          <div class="results-header">
+            <div class="results-header-left">
+              <h2>Resultados anuales de ACS solar</h2>
+              <p>
+                Calculados a partir de la irradiación anual de la ciudad seleccionada y los parámetros de tu
+                instalación hotelera.
+              </p>
+            </div>
+            <div class="print-hint no-print">
+              Consejo: ajusta la geometría y la ocupación, calcula y luego usa
+              <strong>Imprimir → Guardar como PDF</strong> para documentar el estudio.
+            </div>
+          </div>
+
+          <!-- TARJETA PRINCIPAL -->
+          <div class="highlight-card">
+            <div>
+              <div class="highlight-main-label">Producción anual de ACS solar</div>
+              <div class="highlight-main-value">
+                <span id="qacsValor">—</span>
+                <span class="highlight-unit">kWh/año</span>
+              </div>
+              <div class="highlight-sub">
+                Producción específica:
+                <strong><span id="produccionEspecifica">—</span> kWh/m²·año</strong>
+              </div>
+            </div>
+            <div class="pill-group">
+              <div class="pill accent">
+                Cobertura solar
+                <span class="value" id="coberturaSolarPill">— %</span>
+              </div>
+              <div class="pill">
+                Demanda ACS
+                <span class="value" id="demandaAcsPill">— kWh/año</span>
+              </div>
+              <div class="pill">
+                Ciudad
+                <span class="value" id="ciudadPill">—</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- RESULTADOS DETALLADOS -->
+          <div class="results-grid">
+            <div class="result-item">
+              <div class="result-label">Irradiación utilizada</div>
+              <div class="result-value" id="irradiacionUtilizada">—</div>
+              <div class="result-unit">kWh/m²·año</div>
+            </div>
+
+            <div class="result-item">
+              <div class="result-label">Irradiación corregida</div>
+              <div class="result-value" id="irradiacionCorregida">—</div>
+              <div class="result-unit">kWh/m²·año</div>
+            </div>
+
+            <div class="result-item">
+              <div class="result-label">Factor de orientación</div>
+              <div class="result-value" id="factorOrientacionValor">—</div>
+              <div class="result-unit">adimensional</div>
+            </div>
+
+            <div class="result-item">
+              <div class="result-label">Factor de inclinación</div>
+              <div class="result-value" id="factorInclinacionValor">—</div>
+              <div class="result-unit">adimensional</div>
+            </div>
+
+            <div class="result-item">
+              <div class="result-label">Rendimiento medio estimado</div>
+              <div class="result-value" id="rendimientoMedio">—</div>
+              <div class="result-unit">%</div>
+            </div>
+
+            <div class="result-item">
+              <div class="result-label">Energía solar incidente</div>
+              <div class="result-value" id="energiaIncidente">—</div>
+              <div class="result-unit">kWh/año</div>
+            </div>
+
+            <div class="result-item">
+              <div class="result-label">Energía útil captada</div>
+              <div class="result-value" id="energiaUtil">—</div>
+              <div class="result-unit">kWh/año</div>
+            </div>
+
+            <div class="result-item">
+              <div class="result-label">Demanda anual de ACS</div>
+              <div class="result-value" id="demandaACS">—</div>
+              <div class="result-unit">kWh/año</div>
+            </div>
+
+            <div class="result-item">
+              <div class="result-label">Cobertura solar</div>
+              <div class="result-value" id="coberturaSolarTexto">—</div>
+              <div class="result-unit">%</div>
+            </div>
+
+            <div class="result-item">
+              <div class="result-label">ΔT captador (ACS − ambiente)</div>
+              <div class="result-value" id="deltaT">—</div>
+              <div class="result-unit">K</div>
+            </div>
+          </div>
+
+          <!-- GRÁFICO -->
+          <div class="chart-container">
+            <div class="chart-title">
+              <span>Distribución de energía (anual)</span>
+              <div class="chart-legend">
+                <span class="legend-item">
+                  <span class="legend-color" style="background:#4f46e5;"></span>Energía incidente
+                </span>
+                <span class="legend-item">
+                  <span class="legend-color" style="background:#22c55e;"></span>Energía útil
+                </span>
+                <span class="legend-item">
+                  <span class="legend-color" style="background:#0ea5e9;"></span>Producción ACS
+                </span>
+                <span class="legend-item">
+                  <span class="legend-color" style="background:#f97316;"></span>Demanda ACS
+                </span>
+              </div>
+            </div>
+            <canvas id="graficoCanvas" width="600" height="260" aria-label="Gráfico de barras de energía"></canvas>
+          </div>
+        </section>
+      </div>
+
+      <footer class="app-footer">
+        <div class="footer-main">
+          <span>Modelo simplificado para estimaciones preliminares. No sustituye a un cálculo de proyecto detallado.</span>
+          <span>Para la exportación a PDF desde el navegador: <strong>Imprimir → Guardar como PDF</strong> para documentar el estudio.</span>
+        </div>
+        <div class="footer-meta">
+          Ona Hotels - Herramientas de Eficiencia Energética<br />
+          Desarrollado por E.Andreu | Departamento de transición energética<br />
+          v1.0.0 | Junio 2026
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // Datos de ciudades e irradiación (kWh/m²·año)
+    // ============================================================
+    const ciudades = {
+      "A Coruña": 1350,
+      "Bilbao": 1400,
+      "Oviedo": 1450,
+      "Santander": 1450,
+      "Vigo": 1500,
+      "Barcelona": 1700,
+      "Girona": 1750,
+      "Zaragoza": 1800,
+      "Madrid": 1750,
+      "Valencia": 1850,
+      "Alicante": 1950,
+      "Murcia": 2000,
+      "Sevilla": 2050,
+      "Córdoba": 2100,
+      "Málaga": 2000,
+      "Granada": 1950,
+      "Almería": 2200,
+      "Palma de Mallorca": 1850,
+      "Las Palmas": 2100,
+      "Santa Cruz de Tenerife": 2200
+    };
+
+    // Factores de orientación (adimensionales)
+    const factorOrientacionMap = {
+      "Sur": 1.00,
+      "Sureste": 0.97,
+      "Suroeste": 0.97,
+      "Este": 0.90,
+      "Oeste": 0.90,
+      "Noreste": 0.75,
+      "Noroeste": 0.75,
+      "Norte": 0.60
+    };
+
+    // Superficie estimada por captador (m²)
+    const AREA_POR_CAPTADOR = 2.5;
+
+    // Factor de conversión energía para calentar agua:
+    // ≈0,00116 kWh para calentar 1 litro 1 °C (cp agua ~4,186 kJ/kg·K).
+    const FACTOR_ENERGIA_AGUA = 0.00116;
+
+    // ============================================================
+    // Funciones auxiliares de cálculo
+    // ============================================================
+
+    function factorInclinacion(grados) {
+      if (grados >= 30 && grados <= 45) return 1.00;
+      if (grados >= 20 && grados <= 29) return 0.98;
+      if (grados >= 46 && grados <= 60) return 0.98;
+      if (grados >= 10 && grados <= 19) return 0.93;
+      if (grados >= 61 && grados <= 75) return 0.93;
+      return 0.85;
+    }
+
+    function formatearNumero(valor, decimales) {
+      if (!isFinite(valor)) return "—";
+      const opciones = {
+        minimumFractionDigits: decimales,
+        maximumFractionDigits: decimales
+      };
+      return new Intl.NumberFormat("es-ES", opciones).format(valor);
+    }
+
+    function limpiarGrafico() {
+      const canvas = document.getElementById("graficoCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function dibujarGrafico(energiaIncidente, energiaUtil, produccionACS, demandaACS) {
+      const canvas = document.getElementById("graficoCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+
+      const width = canvas.width;
+      const height = canvas.height;
+      const paddingLeft = 44;
+      const paddingRight = 20;
+      const paddingBottom = 38;
+      const paddingTop = 26;
+
+      ctx.clearRect(0, 0, width, height);
+
+      const labels = ["Incidente", "Útil", "Prod. ACS", "Demanda"];
+      const valores = [
+        energiaIncidente,
+        energiaUtil,
+        produccionACS,
+        demandaACS
+      ];
+
+      const colores = ["#4f46e5", "#22c55e", "#0ea5e9", "#f97316"];
+
+      const maxValor = Math.max(...valores, 1);
+      const factorAltura =
+        (height - paddingTop - paddingBottom) / maxValor;
+
+      const numBarras = valores.length;
+      const espacioDisponible = width - paddingLeft - paddingRight;
+      const anchoBarra = Math.min(50, espacioDisponible / (numBarras * 2));
+      const espacioEntreBarras =
+        (espacioDisponible - anchoBarra * numBarras) / (numBarras - 1 || 1);
+
+      ctx.strokeStyle = "#374151";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(paddingLeft, paddingTop);
+      ctx.lineTo(paddingLeft, height - paddingBottom);
+      ctx.lineTo(width - paddingRight, height - paddingBottom);
+      ctx.stroke();
+
+      ctx.fillStyle = "#9ca3af";
+      ctx.font = "11px system-ui";
+      ctx.textAlign = "left";
+      ctx.fillText("kWh/año", paddingLeft + 4, paddingTop - 8);
+
+      const pasos = 3;
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = "rgba(75,85,99,0.65)";
+      for (let i = 1; i <= pasos; i++) {
+        const valorLinea = (maxValor * i) / (pasos + 1);
+        const y =
+          height - paddingBottom - valorLinea * factorAltura;
+        ctx.beginPath();
+        ctx.moveTo(paddingLeft, y);
+        ctx.lineTo(width - paddingRight, y);
+        ctx.stroke();
+
+        ctx.fillStyle = "#6b7280";
+        ctx.textAlign = "right";
+        ctx.fillText(
+          formatearNumero(valorLinea, 0),
+          paddingLeft - 6,
+          y + 3
+        );
+      }
+      ctx.setLineDash([]);
+
+      for (let i = 0; i < numBarras; i++) {
+        const valor = valores[i];
+        const alturaBarra = valor * factorAltura;
+
+        const x =
+          paddingLeft +
+          i * (anchoBarra + espacioEntreBarras);
+        const y =
+          height - paddingBottom - alturaBarra;
+
+        ctx.fillStyle = colores[i];
+        ctx.beginPath();
+        ctx.roundRect(
+          x,
+          y,
+          anchoBarra,
+          alturaBarra,
+          6
+        );
+        ctx.fill();
+
+        ctx.fillStyle = "#e5e7eb";
+        ctx.font = "11px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText(
+          labels[i],
+          x + anchoBarra / 2,
+          height - paddingBottom + 14
+        );
+
+        ctx.fillStyle = "#d1d5db";
+        ctx.font = "10px system-ui";
+        ctx.fillText(
+          formatearNumero(valor, 0),
+          x + anchoBarra / 2,
+          y - 4
+        );
+      }
+    }
+
+    // ============================================================
+    // Lógica principal de cálculo y eventos
+    // ============================================================
+
+    function actualizarIrradiacionPorCiudad() {
+      const ciudadSelect = document.getElementById("ciudad");
+      const irradiacionInput = document.getElementById("irradiacionAnual");
+      if (!ciudadSelect || !irradiacionInput) return;
+
+      const ciudad = ciudadSelect.value;
+      const valorCiudad = ciudades[ciudad];
+
+      if (!irradiacionInput.readOnly) {
+        return;
+      }
+
+      if (ciudad && typeof valorCiudad === "number") {
+        irradiacionInput.value = valorCiudad;
+      } else {
+        irradiacionInput.value = "";
+      }
+    }
+
+    function calcularProduccion() {
+      const erroresDiv = document.getElementById("errores");
+      erroresDiv.style.display = "none";
+      erroresDiv.innerHTML = "";
+
+      const ciudad = document.getElementById("ciudad").value;
+      const irradiacionAnual = parseFloat(
+        document.getElementById("irradiacionAnual").value
+      );
+      const numCaptadores = parseInt(
+        document.getElementById("numCaptadores").value,
+        10
+      );
+      const temperaturaACS = parseFloat(
+        document.getElementById("temperaturaACS").value
+      );
+      const temperaturaRed = parseFloat(
+        document.getElementById("temperaturaRed").value
+      );
+      const factorGlobal = parseFloat(
+        document.getElementById("factorGlobal").value
+      );
+      const habitaciones = parseInt(
+        document.getElementById("habitaciones").value,
+        10
+      );
+      const personasPorHabitacion = parseInt(
+        document.getElementById("personasPorHabitacion").value,
+        10
+      );
+      const litrosPorPersona = parseFloat(
+        document.getElementById("litrosPorPersona").value
+      );
+      const orientacion = document.getElementById("orientacion").value;
+      const inclinacion = parseFloat(
+        document.getElementById("inclinacion").value
+      );
+
+      const eta0 = parseFloat(document.getElementById("eta0").value);
+      const a1 = parseFloat(document.getElementById("a1").value);
+      const a2 = parseFloat(document.getElementById("a2").value);
+
+      const errores = [];
+
+      if (!ciudad) {
+        errores.push("Selecciona una ciudad de la lista.");
+      }
+      if (!isFinite(irradiacionAnual) || irradiacionAnual <= 0) {
+        errores.push(
+          "La irradiación anual debe ser un valor positivo. Revisa la ciudad seleccionada o el ajuste avanzado."
+        );
+      }
+      if (!Number.isInteger(numCaptadores) || numCaptadores <= 0) {
+        errores.push("El número de captadores debe ser un entero mayor o igual que 1.");
+      }
+      if (!isFinite(temperaturaACS) || temperaturaACS <= 25 || temperaturaACS > 80) {
+        errores.push("Introduce una temperatura de ACS razonable (entre 30 °C y 80 °C).");
+      }
+      if (!isFinite(temperaturaRed) || temperaturaRed < 0 || temperaturaRed > 30) {
+        errores.push("Introduce una temperatura de agua fría de red entre 0 °C y 30 °C.");
+      }
+      if (!isFinite(factorGlobal) || factorGlobal <= 0 || factorGlobal > 100) {
+        errores.push("El factor global del sistema debe estar entre 1 % y 100 %.");
+      }
+      if (!Number.isInteger(habitaciones) || habitaciones <= 0) {
+        errores.push("El número de habitaciones debe ser un entero mayor o igual que 1.");
+      }
+      if (!Number.isInteger(personasPorHabitacion) || personasPorHabitacion <= 0) {
+        errores.push("Las personas por habitación deben ser un entero mayor o igual que 1.");
+      }
+      if (!isFinite(litrosPorPersona) || litrosPorPersona <= 0) {
+        errores.push("Los litros por persona y día deben ser un valor positivo.");
+      }
+      if (!orientacion || !(orientacion in factorOrientacionMap)) {
+        errores.push("Selecciona una orientación válida para los captadores.");
+      }
+      if (!isFinite(inclinacion) || inclinacion < 0 || inclinacion > 90) {
+        errores.push("La inclinación debe estar entre 0° y 90°.");
+      }
+      if (!isFinite(eta0) || eta0 <= 0 || eta0 > 1) {
+        errores.push("El rendimiento óptico η₀ debe estar entre 0 y 1.");
+      }
+      if (!isFinite(a1) || a1 < 0) {
+        errores.push("El coeficiente a₁ debe ser un valor igual o mayor que 0.");
+      }
+      if (!isFinite(a2) || a2 < 0) {
+        errores.push("El coeficiente a₂ debe ser un valor igual o mayor que 0.");
+      }
+
+      const deltaTdemanda = temperaturaACS - temperaturaRed;
+      if (isFinite(deltaTdemanda) && deltaTdemanda <= 0) {
+        errores.push("La temperatura de ACS debe ser mayor que la de agua fría de red para poder calentar el agua.");
+      }
+
+      if (errores.length > 0) {
+        const lista = errores
+          .map((e) => "<li>" + e + "</li>")
+          .join("");
+        erroresDiv.innerHTML = "<ul>" + lista + "</ul>";
+        erroresDiv.style.display = "block";
+        limpiarGrafico();
+        return;
+      }
+
+      const superficie = numCaptadores * AREA_POR_CAPTADOR;
+
+      const factorOrientacion = factorOrientacionMap[orientacion] || 1.0;
+      const factorInclin = factorInclinacion(inclinacion);
+
+      const irradiacionCorregida =
+        irradiacionAnual * factorOrientacion * factorInclin;
+
+      const Qsolar = superficie * irradiacionCorregida;
+
+      const temperaturaAmbienteMedia = 20; // °C
+      const deltaTcaptador = temperaturaACS - temperaturaAmbienteMedia;
+
+      let rendimiento = eta0 - (a1 * deltaTcaptador) / 800 - (a2 * deltaTcaptador * deltaTcaptador) / 800;
+      if (!isFinite(rendimiento)) rendimiento = 0;
+      rendimiento = Math.max(0, Math.min(1, rendimiento));
+
+      const Qutil = Qsolar * rendimiento;
+
+      const QACS = Qutil * (factorGlobal / 100);
+
+      const volumenDiarioLitros = habitaciones * personasPorHabitacion * litrosPorPersona;
+      const demandaDiaria = volumenDiarioLitros * FACTOR_ENERGIA_AGUA * deltaTdemanda;
+      const demandaACS = demandaDiaria * 365;
+
+      let coberturaSolar = 0;
+      if (demandaACS > 0) {
+        coberturaSolar = (QACS / demandaACS) * 100;
+      }
+
+      const coberturaVisual = Math.max(
+        0,
+        Math.min(100, coberturaSolar)
+      );
+
+      const produccionEspecifica =
+        superficie > 0 ? QACS / superficie : 0;
+
+      document.getElementById("qacsValor").textContent = formatearNumero(QACS, 0);
+      document.getElementById("produccionEspecifica").textContent =
+        formatearNumero(produccionEspecifica, 0);
+      document.getElementById("coberturaSolarPill").textContent =
+        formatearNumero(coberturaVisual, 0) + " %";
+      document.getElementById("demandaAcsPill").textContent =
+        formatearNumero(demandaACS, 0);
+      document.getElementById("ciudadPill").textContent = ciudad || "—";
+
+      document.getElementById("irradiacionUtilizada").textContent =
+        formatearNumero(irradiacionAnual, 0);
+      document.getElementById("irradiacionCorregida").textContent =
+        formatearNumero(irradiacionCorregida, 0);
+      document.getElementById("factorOrientacionValor").textContent =
+        formatearNumero(factorOrientacion, 2);
+      document.getElementById("factorInclinacionValor").textContent =
+        formatearNumero(factorInclin, 2);
+      document.getElementById("rendimientoMedio").textContent =
+        formatearNumero(rendimiento * 100, 1);
+      document.getElementById("energiaIncidente").textContent =
+        formatearNumero(Qsolar, 0);
+      document.getElementById("energiaUtil").textContent =
+        formatearNumero(Qutil, 0);
+      document.getElementById("demandaACS").textContent =
+        formatearNumero(demandaACS, 0);
+      document.getElementById("coberturaSolarTexto").textContent =
+        formatearNumero(coberturaVisual, 1);
+      document.getElementById("deltaT").textContent =
+        formatearNumero(deltaTcaptador, 1);
+
+      dibujarGrafico(Qsolar, Qutil, QACS, demandaACS);
+    }
+
+    function cargarEjemplo() {
+      document.getElementById("ciudad").value = "Barcelona";
+      actualizarIrradiacionPorCiudad();
+
+      document.getElementById("numCaptadores").value = 4;
+      document.getElementById("temperaturaACS").value = 60;
+      document.getElementById("temperaturaRed").value = 15;
+      document.getElementById("factorGlobal").value = 85;
+
+      document.getElementById("habitaciones").value = 40;
+      document.getElementById("personasPorHabitacion").value = 2;
+      document.getElementById("litrosPorPersona").value = 50;
+
+      document.getElementById("orientacion").value = "Sur";
+      document.getElementById("inclinacion").value = 35;
+
+      document.getElementById("eta0").value = 0.78;
+      document.getElementById("a1").value = 3.5;
+      document.getElementById("a2").value = 0.015;
+
+      calcularProduccion();
+    }
+
+    function limpiarFormulario() {
+      document.getElementById("ciudad").value = "";
+      document.getElementById("irradiacionAnual").value = "";
+      document.getElementById("numCaptadores").value = "";
+      document.getElementById("temperaturaACS").value = "";
+      document.getElementById("temperaturaRed").value = "";
+      document.getElementById("factorGlobal").value = 85;
+
+      document.getElementById("habitaciones").value = "";
+      document.getElementById("personasPorHabitacion").value = "";
+      document.getElementById("litrosPorPersona").value = "";
+
+      document.getElementById("orientacion").value = "Sur";
+      document.getElementById("inclinacion").value = 35;
+      document.getElementById("eta0").value = 0.78;
+      document.getElementById("a1").value = 3.5;
+      document.getElementById("a2").value = 0.015;
+
+      const resultadosIds = [
+        "qacsValor",
+        "produccionEspecifica",
+        "coberturaSolarPill",
+        "demandaAcsPill",
+        "ciudadPill",
+        "irradiacionUtilizada",
+        "irradiacionCorregida",
+        "factorOrientacionValor",
+        "factorInclinacionValor",
+        "rendimientoMedio",
+        "energiaIncidente",
+        "energiaUtil",
+        "demandaACS",
+        "coberturaSolarTexto",
+        "deltaT"
+      ];
+
+      resultadosIds.forEach((id) => {
+        const elem = document.getElementById(id);
+        if (!elem) return;
+        if (
+          id === "coberturaSolarPill" ||
+          id === "coberturaSolarTexto"
+        ) {
+          elem.textContent = "— %";
+        } else {
+          elem.textContent = "—";
+        }
+      });
+
+      const erroresDiv = document.getElementById("errores");
+      erroresDiv.style.display = "none";
+      erroresDiv.innerHTML = "";
+
+      limpiarGrafico();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const ciudadSelect = document.getElementById("ciudad");
+      const btnCalcular = document.getElementById("btnCalcular");
+      const btnEjemplo = document.getElementById("btnEjemplo");
+      const btnLimpiar = document.getElementById("btnLimpiar");
+
+      ciudadSelect.addEventListener("change", actualizarIrradiacionPorCiudad);
+
+      const detallesAvanzados = document.getElementById("detalles-avanzados");
+      const irradiacionInput = document.getElementById("irradiacionAnual");
+
+      detallesAvanzados.addEventListener("toggle", () => {
+        const abierto = detallesAvanzados.open;
+        irradiacionInput.readOnly = !abierto;
+      });
+
+      btnCalcular.addEventListener("click", calcularProduccion);
+      btnEjemplo.addEventListener("click", cargarEjemplo);
+      btnLimpiar.addEventListener("click", limpiarFormulario);
+
+      limpiarGrafico();
+    });
+  </script>
+</body>
+</html>
